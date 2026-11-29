@@ -11,7 +11,11 @@ const post = async (type, obj) => { const body = JSON.stringify({ type, data: { 
 const verify = async (email, key) => (await (await w.fetch(new Request("https://x/verify", { method: "POST", body: JSON.stringify({ email, key }) }), env)).json()).valid;
 assert.equal((await w.fetch(new Request("https://x/webhook", { method: "POST", body: "{}", headers: { "stripe-signature": "t=1,v1=00" } }), env)).status, 400);
 assert.equal(await signatureStripeValide("{}", "t=1,v1=00", "k"), false);
-const s = { payment_status: "paid", customer: "cus_1", customer_details: { email: "Client@Ex.com" } };
+const s = { payment_link: "plink_1UWxt3EBZABTcSG7HJMSjdRR", payment_status: "paid", customer: "cus_1", customer_details: { email: "Client@Ex.com" } };
+for (const lien of ["plink_1UUMUeEBZABTcSG7jnZuFel4", "plink_1UUMUfEBZABTcSG75Z1P7Lx1", "plink_1UWhdtEBZABTcSG7F0yx5zlc", null]) {
+  assert.equal((await post("checkout.session.completed", { ...s, payment_link: lien })).status, 200);
+  assert.equal(mails.length, 0, `aucun mail pour un autre produit (${lien})`); assert.equal(kv.size, 0, "aucune licence créée");
+}
 assert.equal((await post("checkout.session.completed", s)).status, 200);
 assert.equal(mails[0].sender.email, "a@b.fr"); assert.equal(mails[0].to[0].email, "client@ex.com");
 assert.equal(mails.length, 1); const cle = mails[0].textContent.match(/FA-[A-Z0-9-]+/)[0];

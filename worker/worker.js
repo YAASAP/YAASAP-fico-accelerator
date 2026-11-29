@@ -38,6 +38,9 @@ async function envoyerMail(env, email, cle) {
   if (!r.ok) throw new Error(`mail ${r.status}`);
 }
 
+// Seul le lien Stripe de l'offre Solo ouvre une licence ; le compte Stripe sert aussi à d'autres produits.
+const LIEN_SOLO = "plink_1UWxt3EBZABTcSG7HJMSjdRR";
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -49,7 +52,7 @@ export default {
       if (!(await signatureStripeValide(corps, req.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET)))
         return json({ error: "signature" }, 400);
       const ev = JSON.parse(corps), o = ev.data.object;
-      if (ev.type === "checkout.session.completed" && o.payment_status !== "unpaid") {
+      if (ev.type === "checkout.session.completed" && o.payment_link === LIEN_SOLO && o.payment_status !== "unpaid") {
         const email = norm(o.customer_details?.email || o.customer_email);
         if (!email) return json({ error: "email" }, 400);
         const existant = JSON.parse((await env.LICENCES.get(`lic:${email}`)) || "null");
